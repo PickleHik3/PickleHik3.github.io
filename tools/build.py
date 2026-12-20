@@ -151,6 +151,11 @@ def check(slug):
                 errors.append("image.glsl must define mainImage(out vec4, in vec2), not main()")
             elif "mainImage" not in code:
                 errors.append("image.glsl must define mainImage(out vec4 fragColor, in vec2 fragCoord)")
+            clash = re.search(r"\b(hash|noise[1-4]?)\s*\(", code)
+            if clash:
+                # noise1..noise4 are desktop GLSL built-ins: some phones' compilers refuse a
+                # function of that name, and a bare hash or noise clashes with other code.
+                errors.append(f"image.glsl names a helper {clash.group(1)}(): give it a name of your own, such as {clash.group(1)}Scene()")
     return errors
 
 

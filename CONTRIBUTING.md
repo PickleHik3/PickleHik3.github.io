@@ -15,7 +15,9 @@ One folder, `scenes/<slug>/`, where the slug is lower-case letters, digits and d
 void mainImage(out vec4 fragColor, in vec2 fragCoord) { ... }
 ```
 
-It runs as GLSL ES 3.00 on phones, so keep to what that allows. These inputs are there if you name
+It runs as GLSL ES 3.00 on phones, so keep to what that allows, and give your helpers names of
+your own: some compilers already know `noise1` to `noise4`, and the check refuses those and a bare
+`hash` or `noise`. These inputs are there if you name
 them (don't declare them yourself):
 
 | Input | What it is |
