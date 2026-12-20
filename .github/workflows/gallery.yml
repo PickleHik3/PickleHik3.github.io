@@ -1,0 +1,64 @@
+name: Gallery
+
+# A pull request is checked the way the launcher's import checks a scene, then rendered, so its
+# poster and clips can be looked at before it lands (the "site" artifact). A push to main builds
+# the whole site and publishes it.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gallery-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg glslang-tools libegl1 libegl-mesa0 libgl1-mesa-dri
+          pip install -r tools/requirements.txt
+      - name: Check every scene
+        run: python tools/build.py --check
+      - name: Render and pack
+        env:
+          # No GPU on the runner: Mesa draws in software.
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          EGL_PLATFORM: surfaceless
+        run: python tools/build.py --out _site
+      - name: Keep the build for review
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: _site
+          retention-days: 14
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
